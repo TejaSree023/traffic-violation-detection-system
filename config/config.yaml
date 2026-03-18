@@ -1,0 +1,73 @@
+paths:
+  input_video: data/sample.mp4
+  output_dir: outputs
+  evidence_dir: outputs/violations
+  db_path: data/violations.db
+
+models:
+  vehicle_model: D:/Traffic Violation Detection System/traffic-violation-system/train7/weights/best.pt
+  helmet_model: D:/Traffic Violation Detection System/traffic-violation-system/train6/weights/best.pt
+  traffic_light_model: ~  # Optional: YOLO traffic light detection model
+
+detectors:
+  vehicle_confidence: 0.3
+  helmet_confidence: 0.3
+  traffic_light_confidence: 0.3
+  device: cuda  # cuda / 0 for GPU, cpu for CPU
+  vehicle_classes:
+    - car
+    - truck
+    - bus
+    - motorcycle
+  plate_confidence: 0.5
+  plate_ocr_langs:
+    - en
+  plate_ocr_min_score: 0.4
+
+violation:
+  speed_limit_kmh: 60
+  speeding_repeat_s: 5.0
+  violation_cooldown_s: 5.0
+  
+  red_light:
+    enabled: true
+    line: [300, 450, 900, 450]  # Stop line coordinates (x1, y1, x2, y2)
+    confirmation_frames: 3       # Confirm violation in 3 consecutive frames
+  
+  wrong_way:
+    enabled: true
+    allowed_direction: down  # down / up / left / right
+    angle_threshold_deg: 90  # Degrees to consider as wrong way
+    smoothing_frames: 5      # Frames for motion vector history
+  
+  illegal_parking:
+    enabled: true
+    zones:
+      - [100, 500, 350, 700]  # Restricted parking zone (x1, y1, x2, y2)
+    min_duration_s: 10        # Seconds before flagging
+    speed_threshold_kmh: 1.0  # Speed threshold for parking
+
+processing:
+  # Video processing
+  max_frames: ~  # null/~ = process entire video; set to limit (e.g., 200)
+  frame_skip: 1
+  output_fps: 30
+  
+  # Tracking
+  max_track_distance: 50      # Pixels
+  max_track_missed: 30        # Frames before retiring track
+  
+  # Speed estimation
+  pixels_per_meter: 8.0       # Calibration constant for real-world distance
+  speed_smoothing_window: 5   # Frames for speed moving average
+  
+  # Traffic light smoothing
+  traffic_light_smoothing_window: 5  # Frames for temporal majority voting
+  
+  # Wrong way
+  wrong_way_smoothing_frames: 5  # Frames for motion vector history
+  
+  # Annotation
+  annotation_font_scale: 0.6
+  annotation_line_thickness: 2
+

@@ -1,0 +1,61 @@
+detectors:
+  device: cuda
+  helmet_confidence: 0.3
+  plate_confidence: 0.5
+  plate_ocr_langs:
+  - en
+  plate_ocr_min_score: 0.4
+  traffic_light_confidence: 0.3
+  vehicle_classes:
+  - car
+  - truck
+  - bus
+  - motorcycle
+  vehicle_confidence: 0.3
+models:
+  helmet_model: D:/Traffic Violation Detection System/traffic-violation-system/train6/weights/best.pt
+  traffic_light_model: null
+  vehicle_model: D:/Traffic Violation Detection System/traffic-violation-system/train7/weights/best.pt
+paths:
+  db_path: data/violations.db
+  evidence_dir: outputs/violations
+  input_video: data/sample.mp4
+  output_dir: outputs
+processing:
+  annotation_font_scale: 0.6
+  annotation_line_thickness: 2
+  frame_skip: 1
+  max_frames: 50
+  max_track_distance: 50
+  max_track_missed: 30
+  output_fps: 30
+  pixels_per_meter: 8.0
+  speed_smoothing_window: 5
+  traffic_light_smoothing_window: 5
+  wrong_way_smoothing_frames: 5
+violation:
+  illegal_parking:
+    enabled: true
+    min_duration_s: 10
+    speed_threshold_kmh: 1.0
+    zones:
+    - - 100
+      - 500
+      - 350
+      - 700
+  red_light:
+    confirmation_frames: 3
+    enabled: true
+    line:
+    - 300
+    - 450
+    - 900
+    - 450
+  speed_limit_kmh: 60
+  speeding_repeat_s: 5.0
+  violation_cooldown_s: 5.0
+  wrong_way:
+    allowed_direction: down
+    angle_threshold_deg: 90
+    enabled: true
+    smoothing_frames: 5

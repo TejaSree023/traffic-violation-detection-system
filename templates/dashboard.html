@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Monitoring Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2c;
+      --panel-2: #1a2238;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --danger: #ef4444;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --line: #25314f;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top right, #16203a 0%, var(--bg) 50%);
+      min-height: 100vh;
+    }
+
+    .header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(4px);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.2px;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .container {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .stats {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .card .label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 6px;
+    }
+
+    .card .value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .main {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 2fr 1fr;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin: 0 0 10px;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #000;
+      min-height: 260px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+
+    .pill {
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      border: 1px solid transparent;
+    }
+
+    .pill-danger { color: #fecaca; border-color: #7f1d1d; background: #450a0a; }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+
+    #vehicleBars {
+      width: 100%;
+      height: 180px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0b1220;
+    }
+
+    #heatmapCanvas {
+      width: 100%;
+      height: 200px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0b1220;
+    }
+
+    .evidence {
+      width: 90px;
+      height: 56px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      object-fit: cover;
+      background: #000;
+    }
+
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+      .main { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .stats { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Intelligent Traffic Monitoring</h1>
+    <p id="statusLine">Live violation dashboard</p>
+  </div>
+
+  <div class="container">
+    <div class="stats">
+      <div class="card"><div class="label">Total</div><div id="totalCount" class="value">0</div></div>
+      <div class="card"><div class="label">No Helmet</div><div id="helmetCount" class="value" style="color:var(--accent)">0</div></div>
+      <div class="card"><div class="label">Red Light</div><div id="redCount" class="value" style="color:var(--danger)">0</div></div>
+      <div class="card"><div class="label">Wrong Way</div><div id="wrongCount" class="value" style="color:var(--warn)">0</div></div>
+      <div class="card"><div class="label">Lane Change</div><div id="laneCount" class="value" style="color:#fb7185">0</div></div>
+      <div class="card"><div class="label">Evidence</div><div id="evidenceCount" class="value" style="color:var(--ok)">0</div></div>
+    </div>
+
+    <div class="main">
+      <div style="display:grid;gap:14px;">
+        <div class="card">
+          <h3 class="panel-title">Processed Video (Violation Bounding Boxes)</h3>
+          <video id="outputVideo" controls autoplay muted loop>
+            <source src="/output-video" type="video/mp4">
+          </video>
+          <div class="status">If no video appears, run: <code>python main_production.py</code></div>
+        </div>
+
+        <div class="card">
+          <h3 class="panel-title">Recent Violations</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Time</th><th>Vehicle</th><th>Type</th><th>Plate</th><th>Evidence</th></tr>
+              </thead>
+              <tbody id="violationsBody"><tr><td colspan="6">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:14px;">
+        <div class="card">
+          <h3 class="panel-title">Vehicle Distribution (%)</h3>
+          <canvas id="vehicleBars" width="400" height="180"></canvas>
+        </div>
+        <div class="card">
+          <h3 class="panel-title">Violation Heatmap</h3>
+          <canvas id="heatmapCanvas" width="400" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { lastAlertId: null };
+
+    function violationLabel(type) {
+      const t = String(type || "").toLowerCase();
+      if (t === "no_helmet") return "NO HELMET";
+      if (t === "red_light") return "RED LIGHT";
+      if (t === "wrong_way") return "WRONG WAY";
+      if (t === "lane_change") return "LANE CHANGE";
+      return t.toUpperCase() || "UNKNOWN";
+    }
+
+    function drawBars(vehicleStats) {
+      const canvas = document.getElementById("vehicleBars");
+      const ctx = canvas.getContext("2d");
+      const data = [
+        { key: "car", label: "Car", color: "#60a5fa", value: Number(vehicleStats.car || 0) },
+        { key: "bike", label: "Bike", color: "#34d399", value: Number(vehicleStats.bike || 0) },
+        { key: "auto", label: "Auto", color: "#f59e0b", value: Number(vehicleStats.auto || 0) },
+        { key: "bus", label: "Bus", color: "#f472b6", value: Number(vehicleStats.bus || 0) }
+      ];
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0b1220";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const pad = 26;
+      const w = (canvas.width - pad * 2) / data.length;
+      const maxH = canvas.height - 58;
+      const maxVal = Math.max(1, ...data.map(d => d.value));
+
+      data.forEach((d, i) => {
+        const x = pad + i * w + 10;
+        const barW = w - 20;
+        const h = (d.value / maxVal) * maxH;
+        const y = canvas.height - 28 - h;
+
+        ctx.fillStyle = d.color;
+        ctx.fillRect(x, y, barW, h);
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "12px Segoe UI";
+        ctx.fillText(`${d.value.toFixed(1)}%`, x + 2, y - 6);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(d.label, x + 6, canvas.height - 10);
+      });
+    }
+
+    function drawHeatmap(points) {
+      const canvas = document.getElementById("heatmapCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0b1220";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      (points || []).forEach(pt => {
+        const x = (Number(pt.x || 0) / 1280) * canvas.width;
+        const y = (Number(pt.y || 0) / 720) * canvas.height;
+        const g = ctx.createRadialGradient(x, y, 1, x, y, 16);
+        g.addColorStop(0, "rgba(251, 113, 133, 0.45)");
+        g.addColorStop(1, "rgba(251, 113, 133, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, 16, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function evidenceHtml(path) {
+      if (!path) return "<span style='color:#94a3b8'>N/A</span>";
+      const file = String(path).replace(/\\/g, "/").split("/").pop();
+      const low = file.toLowerCase();
+      if (low.endsWith(".avi") || low.endsWith(".mp4") || low.endsWith(".mov")) {
+        return `<video class=\"evidence\" controls muted preload=\"metadata\"><source src=\"/evidence/${file}\"></video>`;
+      }
+      return `<img class=\"evidence\" src=\"/evidence/${file}\" alt=\"evidence\">`;
+    }
+
+    function renderTable(rows) {
+      const body = document.getElementById("violationsBody");
+      if (!rows || rows.length === 0) {
+        body.innerHTML = "<tr><td colspan='6' style='color:#94a3b8'>No violations recorded</td></tr>";
+        return;
+      }
+
+      body.innerHTML = rows.map(v => {
+        const ts = v.timestamp ? new Date(v.timestamp).toLocaleString() : "-";
+        const vehicle = `${v.vehicle_class || "Unknown"} #${v.track_id || "-"}`;
+        const typ = violationLabel(v.violation_type);
+        return `<tr>
+          <td>${v.id ?? "-"}</td>
+          <td>${ts}</td>
+          <td>${vehicle}</td>
+          <td><span class=\"pill pill-danger\">${typ}</span></td>
+          <td>${v.plate_number || "N/A"}</td>
+          <td>${evidenceHtml(v.image_path)}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("evidenceCount").textContent = rows.filter(r => !!r.image_path).length;
+    }
+
+    async function refresh() {
+      try {
+        const r = await fetch(`/api/stats?ts=${Date.now()}`, { cache: "no-store" });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        if (!data.success) throw new Error("API success=false");
+
+        document.getElementById("statusLine").textContent = "Live violation dashboard (auto refresh every 3s)";
+
+        const s = data.stats || {};
+        document.getElementById("totalCount").textContent = s.total || 0;
+        document.getElementById("helmetCount").textContent = s.no_helmet || 0;
+        document.getElementById("redCount").textContent = s.red_light || 0;
+        document.getElementById("wrongCount").textContent = s.wrong_way || 0;
+        document.getElementById("laneCount").textContent = s.lane_change || 0;
+
+        drawBars(data.vehicle_stats || {});
+        drawHeatmap(data.heatmap_points || []);
+        renderTable(data.recent_violations || []);
+      } catch (err) {
+        document.getElementById("statusLine").textContent = "Backend disconnected. Ensure: python dashboard_server.py";
+        console.error(err);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

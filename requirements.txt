@@ -1,0 +1,12 @@
+pyyaml
+opencv-python
+numpy<2
+torch
+torchvision
+ultralytics>=8.0
+easyocr
+scipy
+lap>=0.5.12
+flask>=2.0.0
+streamlit
+dill
